@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storage</title>
+<meta name="claude:search" content="A personal cloud storage website called Storage. After logging in, you upload and keep photos, videos, audio and other files in folders, search them from a top search bar, and see a 1 TB storage meter. An admin login can change the site colors. Looks like a simple Google Drive style app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fb;--side:#ffffff;--card:#ffffff;--text:#1c2333;--muted:#6b7488;--accent:#2f6bff;--line:#e2e6ef;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1420;--side:#171d2c;--card:#1b2235;--text:#e8ecf6;--muted:#8d97ae;--line:#2a3350}}
+:root[data-theme="dark"]{--bg:#0f1420;--side:#171d2c;--card:#1b2235;--text:#e8ecf6;--muted:#8d97ae;--line:#2a3350}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif)}
+select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;max-width:170px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#login{height:100%;display:flex;align-items:center;justify-content:center;padding:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+.box h1{margin:0;font-size:28px;color:var(--accent)}.err{color:#e5484d;min-height:18px;font-size:14px}
+#app{display:none;height:100%;grid-template-columns:230px 1fr;grid-template-rows:60px 1fr}
+#top{grid-column:1/3;display:flex;gap:12px;align-items:center;padding:0 16px;background:var(--side);border-bottom:1px solid var(--line)}
+#top b{color:var(--accent);font-size:20px}#q{flex:1;max-width:560px}
+#side{background:var(--side);border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.f{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--text)}
+.f.on{background:var(--accent);color:#fff}.f span:last-child{margin-left:auto;font-size:12px;opacity:.8}
+.meter{margin-top:auto;font-size:12px;color:var(--muted)}.bar{height:8px;background:var(--line);border-radius:8px;margin:6px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);width:0}
+#main{padding:18px;overflow:auto}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted);margin-bottom:16px}
+#drop.over{border-color:var(--accent);color:var(--accent)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.th{height:110px;display:flex;align-items:center;justify-content:center;font-size:42px;background:var(--bg);cursor:pointer}
+.th img{width:100%;height:100%;object-fit:cover}
+.meta{padding:8px 10px;font-size:13px}.meta div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta small{color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}.acts button{padding:5px 9px;font-size:12px}
+#modal,#theme,#help{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#modal img,#modal video{max-width:92vw;max-height:80vh;border-radius:10px}
+#theme .box{max-width:360px;max-height:92vh;overflow:auto}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row input[type=color]{padding:2px;width:60px;height:36px}
+.empty{color:var(--muted);text-align:center;padding:40px}.dh{grid-column:1/-1;font-weight:600;margin-top:8px;color:var(--muted)}kbd{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font:inherit;font-size:13px}@media(max-width:700px){#kb{display:none}}
+@media(max-width:700px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}#top{grid-column:1;flex-wrap:wrap;padding:10px 12px;gap:8px}#top b{flex:1}#q{order:5;flex:1 1 100%;max-width:none}#top button{padding:8px 11px}#side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}.meter{display:none}.f{white-space:nowrap;padding:8px 12px}#main{padding:12px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.th{height:96px}.acts button{flex:1}}
+input{font-size:16px}html{-webkit-text-size-adjust:100%}
+</style>
+</head>
+<body>
+<div id="login"><div class="box"><h1>☁ Storage</h1><input id="u" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Password" autocomplete="current-password"><div class="err" id="err"></div><button id="go">Login</button></div></div>
+
+<div id="app">
+ <div id="top"><b>☁ Storage</b><input id="q" placeholder="Search your files…"><button id="up">Upload</button><button class="ghost" id="tb" style="display:none">🎨 Theme</button><button class="ghost" id="kb" title="Keyboard shortcuts">⌨</button><button class="ghost" id="out">Logout</button></div>
+ <div id="side"></div>
+ <div id="main"><div id="drop">Drag and drop files here, or press Upload<input id="file" type="file" multiple hidden></div><div id="grid"></div></div>
+</div>
+
+<div id="modal"><div id="mc"></div></div>
+<div id="help"><div class="box"><h1 style="font-size:20px">Keyboard shortcuts</h1>
+ <div id="kl"></div>
+ <div class="row"><button class="ghost" id="kr">Reset shortcuts</button><button id="hc">Close</button></div></div></div>
+<div id="theme"><div class="box"><h1 style="font-size:20px">Change colors</h1>
+ <div class="row">Main color <input type="color" id="c1"></div>
+ <div class="row">Background <input type="color" id="c2"></div>
+ <div class="row">Sidebar and top bar <input type="color" id="c3"></div>
+ <div class="row">Cards <input type="color" id="c4"></div>
+ <div class="row">Text <input type="color" id="c5"></div>
+ <div class="row">Lines and borders <input type="color" id="c6"></div>
+ <div class="row">Small grey text <input type="color" id="c7"></div>
+ <div>Ready-made color themes</div><div id="pre" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+ <div class="row"><input id="fq" placeholder="Search 500 fonts…" style="width:100%"></div>
+ <div class="row">Text font <select id="ff"><option value="">Default</option><option value="Georgia,'Times New Roman',serif">Serif (Georgia)</option><option value="'Trebuchet MS',Verdana,sans-serif">Rounded (Trebuchet)</option><option value="Verdana,Geneva,sans-serif">Wide (Verdana)</option><option value="'Courier New',Consolas,monospace">Typewriter</option><option value="'Palatino Linotype',Palatino,serif">Elegant (Palatino)</option><option value="'Comic Sans MS','Comic Neue',cursive">Fun (Comic)</option></select></div>
+ <div class="row"><button class="ghost" id="rs">Reset</button><button id="cl">Done</button></div></div></div>
+
+<script>
+const USERS={YASHU:{pw:"SUJAN999@",admin:false},yaswanth:{pw:"yashu999@",admin:true}};
+const CATS=[["all","📁","All files"],["photo","🖼","Photos"],["video","🎬","Videos"],["audio","🎵","Audio"],["file","📄","Files"],["trash","🗑","Trash"]];
+const $=s=>document.querySelector(s);
+const FONTS={"Sans-serif":["ABeeZee","Abel","Acme","Advent Pro","Agdasima","Akatab","Alan Sans","Aldrich","Allerta","Alumni Sans Collegiate One","Anaheim","Antic","Anton","Anton SC","Archivo Black","Arimo","Arsenal","Asap","Asimovian","Asta Sans","Athiti","Average Sans","B612","BBH Hegarty","BIZ UDPGothic","Barlow","Barlow Semi Condensed","Basic","Bebas Neue","Bubbler One","Cabin","Cabin Condensed","Cairo Play","Candal","Cantora One","Carlito","Chau Philomene One","Chiron GoRound TC","Chivo","Commissioner","Cossette Titre","DM Sans","Darker Grotesque","Do Hyeon","Dongle","Dosis","Electrolize","Encode Sans","Encode Sans SC","Englebert","Epilogue","Exo 2","Familjen Grotesk","Fira Sans","Fjalla One","Francois One","Gafata","Galdeano","Gantari","Genos","Geo","Georama","Google Sans","Gudea","Hammersmith One","Hind Guntur","Hind Siliguri","Homenaje","Huninn","IBM Plex Sans","IBM Plex Sans Devanagari","IBM Plex Sans KR","Imprima","Inter","Inter Tight","Istok Web","Jockey One","Josefin Sans","Kanit","Karla","Kedebideri","Khula","Kite One","Kosugi","Kufam","Lato","Lexend Deca","Lexend Mega","Lexend Zetta","Libertinus Sans","Libre Franklin","Liter","Livvic","M PLUS 1","M PLUS Code Latin","Madimi One","Mallanna","Manjari","Manrope","Martel Sans","Matangi","Matemasie","Meera Inimai","Menbere","Merriweather Sans","Momo Trust Display","Monda","Monomaniac One","Montserrat","Montserrat Alternates","Mooli","Moulpali","Mozilla Headline","Mukta Malar","Mulish","Nanum Gothic","National Park","Nobile","Nunito","Nunito Sans","Open Sans","Orbitron","Oswald","Oxygen","PT Sans","Padauk","Palanquin Dark","Parkinsans","Pathway Extreme","Pavanam","Plus Jakarta Sans","Poppins","Port Lligat Sans","Pragati Narrow","Preahvihear","Qahiri","Quicksand","Raleway","Rationale","Recursive","Red Hat Text","Reem Kufi Ink","Roboto","Roboto Flex","Rubik","SUSE Mono","Saira Extra Condensed","Sansation","Sarabun","Sarpanch","Sawarabi Gothic","Share Tech","Shippori Antique B1","Signika Negative","Sintony","Six Caps","Sofia Sans Condensed","Sour Gummy","Space Grotesk","Special Gothic Expanded One","Stack Sans Notch","Stick No Bills","TASA Orbiter","Telex","Text Me One","TikTok Sans","Tiny5","Titillium Web","Truculenta","Tuffy","Ubuntu","Ubuntu Sans","Unbounded","Varela Round","Vazirmatn","WDXL Lubrifont JP N","Wire One","Wix Madefor Text","Work Sans","Yaldevi","Ysabeau Infant","ZCOOL QingKe HuangYou","Zalando Sans","Zen Kaku Gothic New","Zen Maru Gothic"],"Display":["Abril Fatface","Akronim","Alfa Slab One","Almendra Display","Amarante","Anybody","Atma","Audiowide","Averia Sans Libre","Bagel Fat One","Bakbak One","Baloo 2","Battambang","Bellota","Big Shoulders","Bigelow Rules","Bitcount Grid Double","Bitcount Grid Single Ink","Bitcount Prop Double Ink","Bitcount Single","Black Ops One","Blaka Ink","Boogaloo","Bowlby One SC","Bruno Ace SC","Butcherman","Caesar Dressing","Carter One","Changa One","Cherry Swash","Chokokutai","Cinzel Decorative","Codystar","Comfortaa","Comic Relief","Contrail One","Coral Pixels","Creepster","Croissant One","Cute Font","Dela Gothic One","Dynalight","Eater","Elsie Swash Caps","Erica One","Farsan","Faster One","Finger Paint","Flow Rounded","Fontdiner Swanky","Freckle Face","Freeman","Fruktur","Funnel Display","Gabarito","Germania One","Glass Antiqua","Goblin One","Gorditas","Grandstander","Handjet","Henny Penny","Iceland","Jacquard 24","Jaini Purva","Jersey 10","Jersey 15 Charted","Jersey 25 Charted","Joti One","Karantina","Knewave","Koulen","Lancelot","Lemon","Lobster","Londrina Shadow","Macondo","Manufacturing Consent","Metamorphous","Micro 5","Miltonian Tattoo","Miniver","Modern Antiqua","Moirai One","MuseoModerno","Mystery Quest","Nosifer","Nova Oval","Nova Slim","Oleo Script","Original Surfer","Overlock","Paprika","Pirata One","Poetsen One","Ponnala","Protest Guerrilla","Protest Strike","Racing Sans One","Raleway Dots","Rammetto One","Revalia","Righteous","Risque","Rock 3D","Ruslan Display","Sail","Salsa","Shantell Sans","Shizuru","Sigmar","Slackey","Sniglet","Sofadi One","Sonsie One","Spicy Rice","Squada One","Stalinist One","Tilt Warp","Trade Winds","Unica One","Unlock","Vampiro One","Viaoda Libre","Vina Sans","Warnes","Wavefont","Yarndings 12 Charted","Yatra One","Yeseva One"],"Serif":["Alegreya SC","Aleo","Alike Angular","Amiri","Andada Pro","Arbutus Slab","Aref Ruqaa","Arvo","Bacasime Antique","Balthazar","Belgrano","Benne","Bitter","Bodoni Moda SC","Bona Nova","Bree Serif","Castoro","Caudex","Cormorant","Cormorant Garamond","Cormorant Unicase","Coustard","Crimson Text","DM Serif Display","Diphylleia","EB Garamond","Faustina","Fenix","Gilda Display","Goudy Bookletter 1911","Graduate","Gupter","Hanuman","Headland One","IM Fell DW Pica","IM Fell Double Pica SC","IM Fell French Canon","IM Fell Great Primer SC","Inknut Antiqua","Jacques Francois","Jomolhari","Kadwa","Kaisei Opti","Kalnia","Kay Pho Du","Kurale","Laila","Libre Baskerville","Libre Bodoni","Linden Hill","Lora","Lustria","Maitree","Markazi Text","Merriweather","Montaga","New Tegomin","Noticia Text","Noto Serif","Odor Mean Chey","Old Standard TT","PT Serif","Peralta","Piazzolla","Platypi","Playfair","Playfair Display","Poltawski Nowy","Quattrocento","Radley","Roboto Slab","Rokkitt","Rosarivo","Rozha One","Ruwudu","Scheherazade New","Scope One","Sedan","Solway","Stoke","Sumana","Sura","Suwannaphum","Tai Heritage Pro","Taviraj","Trirong","Vollkorn SC","Young Serif","Yuji Syuku","Zen Antique Soft"],"Monospace":["Fira Mono","Geist Mono","Inconsolata","JetBrains Mono","Kode Mono","Lilex","Overpass Mono","Reddit Mono","Roboto Mono","Source Code Pro","Space Mono","Syne Mono","Victor Mono"],"Handwriting":["Allura","Amatic SC","Annie Use Your Telescope","Beau Rivage","Beth Ellen","Bilbo Swash Caps","Birthstone Bounce","Calligraffitti","Caramel","Caveat","Cedarville Cursive","Charm","Cherish","Comforter","Damion","Dancing Script","Dawning of a New Day","Delius Unicase","Devonshire","Dr Sugiyama","Edu AU VIC WA NT Dots","Edu AU VIC WA NT Pre","Edu NSW ACT Hand Pre","Edu SA Beginner","Edu VIC WA NT Hand","Euphoria Script","Explora","Fleur De Leah","Fuzzy Bubbles","Gloria Hallelujah","Grechen Fuemen","Grey Qo","Hachi Maru Pop","Hi Melody","Indie Flower","Inspiration","Itim","Julee","Just Another Hand","Kaushan Script","Kristi","La Belle Aurore","Lavishly Yours","Leckerli One","Long Cang","Lovers Quarrel","Lumanosimo","Marck Script","Mea Culpa","Miss Fajardose","Mr De Haviland","Ms Madi","Nanum Pen Script","Neucha","Niconne","Oooh Baby","Pacifico","Patrick Hand SC","Petit Formal Script","Playpen Sans Deva","Princess Sofia","Puppies Play","Qwigley","Rancho","Redressed","Ruge Boogie","Satisfy","Sedgwick Ave Display","Send Flowers","Shadows Into Light Two","Smooch","Splash","Sriracha","Sue Ellen Francisco","Tapestry","The Girl Next Door","Twinkle Star","Updock","Waiting for the Sunrise","WindSong","Yuji Hentaigana Akari","Zeyada"]};
+const FONTS0={"Sans-serif":["Roboto","Open Sans","Lato","Montserrat","Poppins","Nunito","Inter","Raleway","Work Sans","Rubik","Quicksand","Mulish","Karla","DM Sans","Manrope","Josefin Sans","Fira Sans","Ubuntu","Cabin","Oswald","Barlow","Exo 2","Comfortaa","Baloo 2","Varela Round"],"Serif":["Playfair Display","Merriweather","Lora","PT Serif","Crimson Text","Libre Baskerville","EB Garamond","Cormorant Garamond","Bitter","Noto Serif","Roboto Slab","Arvo"],"Monospace":["Roboto Mono","Source Code Pro","JetBrains Mono","Space Mono","Inconsolata"],"Display and handwriting":["Pacifico","Lobster","Dancing Script","Caveat","Satisfy","Bebas Neue","Anton","Righteous"]};
+const FALL={};Object.entries(FONTS).forEach(([g,a])=>a.forEach(n=>FALL[n]=g==="Serif"?"serif":g==="Monospace"?"monospace":g==="Sans-serif"?"sans-serif":"cursive"));
+$("#ff").innerHTML='<option value="">Default</option>'+Object.entries(FONTS).map(([g,a])=>'<optgroup label="'+g+'">'+a.map(n=>'<option value="'+n+'">'+n+'</option>').join("")+'</optgroup>').join("");
+function buildFonts(q){q=(q||"").toLowerCase();$("#ff").innerHTML='<option value="">Default</option>'+Object.entries(FONTS).map(([g,a])=>{const m=a.filter(n=>n.toLowerCase().includes(q));return m.length?'<optgroup label="'+g+' ('+m.length+')">'+m.map(n=>'<option value="'+n+'">'+n+'</option>').join("")+'</optgroup>':""}).join("")}
+$("#fq").oninput=()=>{const v=$("#ff").value;buildFonts($("#fq").value);$("#ff").value=v};
+function loadFont(n){if(!n||n.includes(","))return;const id="gf-"+n.replace(/\W/g,"");if(document.getElementById(id))return;const l=document.createElement("link");l.id=id;l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+n.replace(/ /g,"+")+"&display=swap";document.head.appendChild(l)}
+function stack(n){if(!n)return "";if(n.includes(","))return n;return "'"+n+"',"+(FALL[n]||"sans-serif")}
+let me=null,cat="all",items=[],db;
+function open(){return new Promise((ok,no)=>{const r=indexedDB.open("storage-db",1);
+ r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("files",{keyPath:"id",autoIncrement:true}).createIndex("user","user");d.createObjectStore("kv")};
+ r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const tx=(st,m,fn)=>new Promise((ok,no)=>{const t=db.transaction(st,m),r=fn(t.objectStore(st));t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)});
+const kvGet=k=>tx("kv","readonly",s=>s.get(k)),kvSet=(k,v)=>tx("kv","readwrite",s=>s.put(v,k));
+const kvDel=k=>tx("kv","readwrite",s=>s.delete(k));
+const kind=t=>t.startsWith("image/")?"photo":t.startsWith("video/")?"video":t.startsWith("audio/")?"audio":"file";
+const fmt=b=>b<1024?b+" B":b<1048576?(b/1024).toFixed(1)+" KB":b<1073741824?(b/1048576).toFixed(1)+" MB":(b/1073741824).toFixed(2)+" GB";
+
+async function applyTheme(){const t=await kvGet("theme");const r=document.documentElement.style;
+ ["--accent","--bg","--side","--card","--text","--font","--line","--muted"].forEach(k=>r.removeProperty(k));
+ if(t){const m={"--accent":t.c1,"--bg":t.c2,"--side":t.c3,"--card":t.c4,"--text":t.c5,"--font":stack(t.ff),"--line":t.c6,"--muted":t.c7};loadFont(t.ff);for(const k in m)if(m[k])r.setProperty(k,m[k])}}
+async function saveTheme(){await kvSet("theme",{c1:$("#c1").value,c2:$("#c2").value,c3:$("#c3").value,c4:$("#c4").value,c5:$("#c5").value,c6:$("#c6").value,c7:$("#c7").value,ff:$("#ff").value});applyTheme()}
+["c1","c2","c3","c4","c5","c6","c7","ff"].forEach(i=>$("#"+i).oninput=saveTheme);
+$("#tb").onclick=()=>{const cs=getComputedStyle(document.documentElement);const hex=v=>{const c=document.createElement("canvas").getContext("2d");c.fillStyle=cs.getPropertyValue(v).trim();return c.fillStyle};
+ $("#c1").value=hex("--accent");$("#c2").value=hex("--bg");$("#c3").value=hex("--side");$("#c4").value=hex("--card");$("#c5").value=hex("--text");$("#c6").value=hex("--line");$("#c7").value=hex("--muted");kvGet("theme").then(t=>{$("#ff").value=(t&&t.ff)||""});$("#theme").style.display="flex"};
+const PRE=[["Ocean Blue","#2f6bff","#f4f6fb","#ffffff","#ffffff","#1c2333","#e2e6ef","#6b7488"],["Midnight","#6c8cff","#0f1420","#171d2c","#1b2235","#e8ecf6","#2a3350","#8d97ae"],["Emerald","#10b981","#f0fdf4","#ffffff","#ffffff","#064e3b","#bbf7d0","#4b7a68"],["Forest Dark","#34d399","#07130e","#0d1f17","#102a1f","#d1fae5","#1c3d2e","#7fb5a0"],["Sunset","#f97316","#fff7ed","#ffffff","#ffffff","#431407","#fed7aa","#9a6b50"],["Ruby","#e11d48","#fff1f2","#ffffff","#ffffff","#4c0519","#fecdd3","#9f5a68"],["Royal Purple","#7c3aed","#f5f3ff","#ffffff","#ffffff","#2e1065","#ddd6fe","#7a6aa8"],["Violet Night","#a78bfa","#120b24","#1a1233","#211848","#ede9fe","#352a63","#9a8fc4"],["Rose Pink","#ec4899","#fdf2f8","#ffffff","#ffffff","#500724","#fbcfe8","#a0628a"],["Teal","#0d9488","#f0fdfa","#ffffff","#ffffff","#134e4a","#99f6e4","#4f8a85"],["Sky","#0ea5e9","#f0f9ff","#ffffff","#ffffff","#0c4a6e","#bae6fd","#5b8aa6"],["Gold","#ca8a04","#fefce8","#ffffff","#ffffff","#422006","#fde68a","#8a7440"],["Coffee","#92400e","#faf5ef","#fffaf3","#ffffff","#3b2412","#e7d5c0","#8a7260"],["Slate","#475569","#f1f5f9","#ffffff","#ffffff","#0f172a","#cbd5e1","#64748b"],["Graphite Dark","#38bdf8","#111827","#1f2937","#273244","#f3f4f6","#374151","#9ca3af"],["Black and Neon","#22ff88","#000000","#0a0a0a","#111111","#f5f5f5","#222222","#8a8a8a"],["Crimson Dark","#f43f5e","#1a0b0f","#25101a","#2d1420","#ffe4e6","#4a1f2e","#c78a97"],["Lavender","#8b5cf6","#faf5ff","#f3e8ff","#ffffff","#3b0764","#e9d5ff","#8a6fb0"],["Mint","#14b8a6","#ecfdf5","#d1fae5","#ffffff","#064e3b","#a7f3d0","#4f8f7a"],["Peach","#fb7185","#fff5f3","#ffe4de","#ffffff","#4a1d1d","#fecaca","#a06a6a"],["Navy","#3b82f6","#0b1b3a","#10264d","#15305f","#e0ecff","#25407a","#8fa7d1"],["Olive","#65a30d","#f7fee7","#ecfccb","#ffffff","#1a2e05","#d9f99d","#667a44"],["Cherry Blossom","#f472b6","#fff0f6","#ffe0ee","#ffffff","#4a1230","#ffc2dc","#a86a88"],["Ice","#06b6d4","#ecfeff","#cffafe","#ffffff","#083344","#a5f3fc","#4a8a96"],["Sand","#d97706","#fffbeb","#fef3c7","#ffffff","#451a03","#fde68a","#8f7340"],["Purple Haze","#c084fc","#1e1033","#2a1647","#331b57","#f3e8ff","#4a2a7a","#b093d6"],["Matcha","#16a34a","#f0f7ee","#e3f0df","#ffffff","#14301b","#c6e0bf","#5e7d5a"],["Orange Dark","#fb923c","#17100a","#221710","#2b1d13","#ffedd5","#43301f","#c19873"],["Cyber Pink","#ff3df0","#0d0221","#150535","#1c0845","#ffe6fb","#3a1273","#c98bd1"],["Ocean Deep","#2dd4bf","#06202b","#0b2d3b","#0f3a4c","#e0fbff","#1b5568","#7fc2cc"]];
+PRE.forEach(p=>{const b=document.createElement("button");b.title=p[0];b.style.cssText="width:34px;height:34px;border-radius:50%;padding:0;border:2px solid var(--line);background:linear-gradient(135deg,"+p[2]+" 50%,"+p[1]+" 50%)";b.onclick=()=>{["c1","c2","c3","c4","c5","c6","c7"].forEach((id,i)=>{$("#"+id).value=p[i+1]});saveTheme()};$("#pre").appendChild(b)});
+$("#cl").onclick=()=>$("#theme").style.display="none";
+$("#rs").onclick=async()=>{await kvDel("theme");applyTheme();$("#theme").style.display="none"};
+
+function login(){const n=$("#u").value.trim(),u=USERS[n];
+ if(u&&u.pw===$("#p").value){start(n)}else $("#err").textContent="Wrong username or password"}
+$("#go").onclick=login;$("#p").onkeydown=e=>{if(e.key==="Enter")login()};
+async function start(n){me=n;try{sessionStorage.setItem("st-user",n)}catch(e){}
+ $("#login").style.display="none";$("#app").style.display="grid";$("#tb").style.display=USERS[n].admin?"":"none";
+ $("#p").value="";$("#err").textContent="";await load()}
+$("#out").onclick=()=>{try{sessionStorage.removeItem("st-user")}catch(e){}me=null;$("#app").style.display="none";$("#login").style.display="flex"};
+
+async function load(){items=await tx("files","readonly",s=>s.index("user").getAll(me));render()}
+function render(){
+ const q=$("#q").value.toLowerCase();
+ $("#side").innerHTML=CATS.map(([k,i,l])=>{const c=k==="trash"?items.filter(x=>x.trashed).length:k==="all"?items.filter(x=>!x.trashed).length:items.filter(x=>!x.trashed&&x.cat===k).length;
+  return `<div class="f ${k===cat?"on":""}" data-k="${k}"><span>${i}</span><span>${l}</span><span>${c}</span></div>`}).join("")+
+  `<div class="meter"><div class="bar"><i id="bi"></i></div><span id="bt"></span></div>`;
+ document.querySelectorAll(".f").forEach(e=>e.onclick=()=>{cat=e.dataset.k;render()});
+ const used=items.reduce((a,x)=>a+x.size,0);$("#bi").style.width=Math.max(0.5,used/1099511627776*100)+"%";
+ $("#bt").textContent=fmt(used)+" used of 1 TB";
+ const list=items.filter(x=>(cat==="trash"?x.trashed:!x.trashed&&(cat==="all"||x.cat===cat))&&x.name.toLowerCase().includes(q)).sort((a,b)=>b.date-a.date);
+ const g=$("#grid");g.innerHTML="";
+ if(!list.length){g.innerHTML='<div class="empty">'+(cat==="trash"?"Trash is empty":"No files here yet")+'</div>';return}
+ if(cat==="trash"){const b=document.createElement("button");b.className="ghost";b.style.gridColumn="1/-1";b.textContent="Empty trash ("+list.length+")";b.onclick=async()=>{if(b.dataset.s){for(const x of list)await tx("files","readwrite",s=>s.delete(x.id));load()}else{b.dataset.s=1;b.textContent="Delete all forever? Press again"}};g.appendChild(b)}
+ let lk="";list.forEach(x=>{const k=new Date(x.date).toDateString();if(k!==lk){lk=k;const h=document.createElement("div");h.className="dh";h.textContent=dlabel(x.date);g.appendChild(h)}const c=document.createElement("div");c.className="card";
+  const th=document.createElement("div");th.className="th";
+  if(x.cat==="photo"){const im=document.createElement("img");im.src=URL.createObjectURL(x.blob);th.appendChild(im)}
+  else th.textContent=x.cat==="video"?"🎬":x.cat==="audio"?"🎵":"📄";
+  th.onclick=()=>view(x);
+  const m=document.createElement("div");m.className="meta";const a=document.createElement("div");a.textContent=x.name;
+  const s=document.createElement("small");s.textContent=fmt(x.size);const dt=document.createElement("div");dt.style.cssText="font-size:12px;color:var(--muted)";dt.textContent="📅 "+new Date(x.date).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});m.append(a,s,dt);
+  const ac=document.createElement("div");ac.className="acts";
+  const d=document.createElement("button");d.className="ghost";d.textContent="Download";d.onclick=async()=>{try{const dl=window.claude&&await claude.use("downloads");if(dl){await dl.save({filename:x.name,data:x.blob});return}}catch(e){if(e&&e.code==="declined")return;if(e&&e.code==="rejected_extension"){d.textContent="Type not allowed";return}if(e&&e.code==="host_unavailable"){d.textContent="Open in browser";return}}const l=document.createElement("a");l.href=URL.createObjectURL(x.blob);l.download=x.name;l.click()};
+  const r=document.createElement("button");r.className="ghost";r.textContent=x.trashed?"Delete forever":"Delete";r.onclick=async()=>{if(!x.trashed){await tx("files","readwrite",s=>s.put({...x,trashed:true,trashedAt:Date.now()}));load()}else if(r.dataset.s){await tx("files","readwrite",s=>s.delete(x.id));load()}else{r.dataset.s=1;r.textContent="Sure?"}};
+  if(x.trashed){const rs=document.createElement("button");rs.className="ghost";rs.textContent="Restore";rs.onclick=async()=>{await tx("files","readwrite",s=>s.put({...x,trashed:false}));load()};ac.append(rs)}
+  if(!x.trashed){const rn=document.createElement("button");rn.className="ghost";rn.textContent="Rename";rn.onclick=()=>{const i=document.createElement("input");i.value=x.name;i.style.cssText="width:100%;padding:4px 6px;font-size:13px";a.replaceWith(i);i.focus();const dot=x.name.lastIndexOf(".");i.setSelectionRange(0,dot>0?dot:x.name.length);let done=false;const sv=async()=>{if(done)return;done=true;const n=i.value.trim();if(n&&n!==x.name)await tx("files","readwrite",s=>s.put({...x,name:n}));load()};i.onkeydown=e=>{if(e.key==="Enter")sv();if(e.key==="Escape"){done=true;load()}};i.onblur=sv};ac.append(rn)}
+  ac.append(d,r);c.append(th,m,ac);g.appendChild(c)})}
+function view(x){const mc=$("#mc");mc.innerHTML="";const u=URL.createObjectURL(x.blob);let e;
+ if(x.cat==="photo"){e=document.createElement("img")}else if(x.cat==="video"){e=document.createElement("video");e.controls=true;e.autoplay=true}
+ else if(x.cat==="audio"){e=document.createElement("audio");e.controls=true;e.autoplay=true}
+ else{const l=document.createElement("a");l.href=u;l.download=x.name;l.textContent="Download "+x.name;l.style.color="#fff";mc.appendChild(l);$("#modal").style.display="flex";return}
+ e.src=u;mc.appendChild(e);$("#modal").style.display="flex"}
+$("#modal").onclick=e=>{if(e.target.id==="modal"){$("#modal").style.display="none";$("#mc").innerHTML=""}};
+$("#q").oninput=render;
+function dlabel(t){const d=new Date(t),n=new Date(),y=new Date();y.setDate(n.getDate()-1);
+ if(d.toDateString()===n.toDateString())return "Today";if(d.toDateString()===y.toDateString())return "Yesterday";
+ return d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+
+async function add(files){for(const f of files){await tx("files","readwrite",s=>s.add({user:me,name:f.name,type:f.type,size:f.size,cat:kind(f.type),date:Date.now(),blob:f}))}
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}load()}
+$("#up").onclick=()=>$("#file").click();$("#drop").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{add([...e.target.files]);e.target.value=""};
+const dr=$("#drop");["dragenter","dragover"].forEach(v=>dr.addEventListener(v,e=>{e.preventDefault();dr.classList.add("over")}));
+["dragleave","drop"].forEach(v=>dr.addEventListener(v,e=>{e.preventDefault();dr.classList.remove("over")}));
+dr.addEventListener("drop",e=>add([...e.dataTransfer.files]));
+
+const ACTS=[["search","Search","/"],["upload","Upload files","u"],["theme","Theme panel (admin only)","t"],["help","Show this list","?"],["all","Open All files","1"],["photo","Open Photos","2"],["video","Open Videos","3"],["audio","Open Audio","4"],["file","Open Files","5"],["trash","Open Trash","6"],["logout","Logout (with Alt)","l"]];
+const DEF={};ACTS.forEach(a=>DEF[a[0]]=a[2]);let KEYS={...DEF},capt=null;
+function drawKeys(){const kl=$("#kl");kl.innerHTML="";
+ ACTS.forEach(([id,label])=>{const r=document.createElement("div");r.className="row";const sp=document.createElement("span");sp.textContent=label;
+  const k=document.createElement("kbd");k.textContent=capt===id?"Press a key\u2026":(id==="logout"?"Alt + ":"")+KEYS[id].toUpperCase();
+  const b=document.createElement("button");b.className="ghost";b.style.padding="4px 10px";b.textContent=capt===id?"Cancel":"Change";b.onclick=()=>{capt=capt===id?null:id;drawKeys()};
+  const w=document.createElement("span");w.style.cssText="display:flex;gap:8px;align-items:center";w.append(k,b);r.append(sp,w);kl.appendChild(r)});
+ const n=document.createElement("div");n.style.cssText="font-size:12px;color:var(--muted)";n.textContent="Press Change, then the new key. Esc always closes windows.";kl.appendChild(n)}
+async function loadKeys(){try{const k=await kvGet("keys");if(k)KEYS={...DEF,...k}}catch(e){}drawKeys()}
+async function saveKeys(){await kvSet("keys",KEYS)}
+$("#kr").onclick=async()=>{KEYS={...DEF};capt=null;await kvDel("keys");drawKeys()};
+const ovl=()=>["modal","theme","help"].some(i=>$("#"+i).style.display==="flex");
+function closeAll(){capt=null;drawKeys();["#modal","#theme","#help"].forEach(s=>$(s).style.display="none");$("#mc").innerHTML=""}
+$("#kb").onclick=()=>$("#help").style.display="flex";$("#hc").onclick=closeAll;
+$("#help").onclick=e=>{if(e.target.id==="help")closeAll()};
+document.addEventListener("keydown",e=>{
+ if(capt){e.preventDefault();if(["Shift","Control","Alt","Meta","CapsLock"].includes(e.key))return;
+  if(e.key==="Escape"){capt=null;drawKeys();return}
+  let nk=null;if(capt==="logout"){if(e.code.startsWith("Key"))nk=e.code.slice(3).toLowerCase()}else if(e.key.length===1&&e.key!==" ")nk=e.key.toLowerCase();
+  if(!nk)return;
+  if(capt!=="logout"){const c=Object.keys(KEYS).find(a=>a!=="logout"&&a!==capt&&KEYS[a]===nk);if(c)KEYS[c]=KEYS[capt]}
+  KEYS[capt]=nk;capt=null;saveKeys();drawKeys();return}
+ if(e.key==="Escape"){if(ovl())closeAll();else if(document.activeElement===$("#q")){$("#q").value="";$("#q").blur();render()}return}
+ if(!me)return;
+ if(e.altKey&&e.code==="Key"+KEYS.logout.toUpperCase()){e.preventDefault();$("#out").click();return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const t=e.target.tagName;if(t==="INPUT"||t==="SELECT"||t==="TEXTAREA"||ovl())return;
+ const k=e.key.length===1?e.key.toLowerCase():e.key;
+ const act=Object.keys(KEYS).find(a=>a!=="logout"&&KEYS[a]===k);if(!act)return;
+ if(act==="search"){e.preventDefault();$("#q").focus()}
+ else if(act==="help"){$("#help").style.display="flex"}
+ else if(act==="upload"){$("#file").click()}
+ else if(act==="theme"){if(USERS[me].admin)$("#tb").click()}
+ else{cat=act;render()}
+});
+(async()=>{try{db=await open();await applyTheme();await loadKeys();let s=null;try{s=sessionStorage.getItem("st-user")}catch(e){}if(s&&USERS[s])start(s)}
+ catch(e){$("#err").textContent="Storage is blocked in this browser"}})();
+</script>
+</body>
+</html>
